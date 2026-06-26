@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<style>
+  body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; color: #000; margin: 2cm; }
+  h1 { font-size: 18pt; color: #1F3864; page-break-before: always; }
+  h2 { font-size: 14pt; color: #2F5496; border-bottom: 1px solid #2F5496; padding-bottom: 4px; }
+  h3 { font-size: 12pt; color: #2F5496; }
+  p { text-align: justify; margin-bottom: 6pt; }
+  pre {
+    font-family: 'Courier New', monospace;
+    font-size: 9pt;
+    background-color: #f4f4f4;
+    border-left: 3px solid #2F5496;
+    padding: 10px;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    margin: 8pt 0;
+  }
+  .placeholder {
+    background-color: #FFE699;
+    border: 1px dashed #CC8400;
+    padding: 2px 6px;
+    font-style: italic;
+    color: #7F4000;
+  }
+  .cover-table {
+    width: 100%;
+    margin-top: 60px;
+    border: none;
+  }
+  .cover-table td {
+    border: none;
+    padding: 4px 0;
+    font-size: 11pt;
+  }
+  .cover-title {
+    font-size: 22pt;
+    font-weight: bold;
+    color: #1F3864;
+    text-align: center;
+  }
+  .cover-subtitle {
+    font-size: 14pt;
+    color: #2F5496;
+    text-align: center;
+  }
+  .info-label { font-weight: bold; width: 40%; }
+  table.data-table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 10pt 0;
+  }
+  table.data-table th {
+    background-color: #2F5496;
+    color: white;
+    padding: 8px;
+    text-align: left;
+    font-size: 10pt;
+  }
+  table.data-table td {
+    border: 1px solid #ccc;
+    padding: 7px;
+    font-size: 10pt;
+    vertical-align: top;
+  }
+  table.data-table tr:nth-child(even) td { background-color: #f0f4ff; }
+  .uml-placeholder {
+    border: 2px dashed #2F5496;
+    background-color: #EEF2FF;
+    padding: 20px;
+    text-align: center;
+    font-style: italic;
+    color: #2F5496;
+    margin: 10pt 0;
+    font-size: 10pt;
+  }
+  .section-number { color: #2F5496; }
+  ul, ol { margin-bottom: 6pt; }
+  li { margin-bottom: 3pt; }
+  .note { background-color: #EEF2FF; border-left: 3px solid #2F5496; padding: 8px; font-size: 10pt; margin: 8pt 0; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════ PORTADA ═══════════════════ -->
+<div style="page-break-after: always; text-align: center; padding-top: 80px;">
+  <p class="cover-title">Documento Técnico</p>
+  <p class="cover-title" style="font-size:16pt;">Taller de Patrones de Diseño</p>
+  <hr style="border: 2px solid #2F5496; margin: 20px auto; width: 60%;"/>
+  <p class="cover-subtitle">Implementación de Patrones de Diseño en Aplicativo de Gestión de Automóviles</p>
+
+  <table class="cover-table" style="max-width:480px; margin: 60px auto 0 auto;">
+    <tr>
+      <td class="info-label">Universidad / Institución:</td>
+      <td><span class="placeholder">[NOMBRE DE LA UNIVERSIDAD / INSTITUCIÓN]</span></td>
+    </tr>
+    <tr>
+      <td class="info-label">Materia / Asignatura:</td>
+      <td><span class="placeholder">[NOMBRE DE LA MATERIA]</span></td>
+    </tr>
+    <tr>
+      <td class="info-label">Docente:</td>
+      <td><span class="placeholder">[NOMBRE DEL DOCENTE]</span></td>
+    </tr>
+    <tr>
+      <td class="info-label">Paralelo / Grupo:</td>
+      <td><span class="placeholder">[PARALELO / GRUPO]</span></td>
+    </tr>
+    <tr>
+      <td class="info-label">Autor:</td>
+      <td>Johann Calva</td>
+    </tr>
+    <tr>
+      <td class="info-label">Curso:</td>
+      <td>Codificando Con Patrones Cía. Ltda. — Workshop</td>
+    </tr>
+    <tr>
+      <td class="info-label">Fecha:</td>
+      <td>2026-06-22</td>
+    </tr>
+  </table>
+</div>
+
+<!-- ═══════════════════ SECCIÓN 1: IDENTIFICACIÓN DEL PROBLEMA ═══════════════════ -->
+<h1>1. Identificación del Problema</h1>
+
+<h2>1.1 Contexto del Escenario</h2>
+<p>
+Pepito es un Ingeniero de Software Junior en <em>Codificando Con Patrones Cía. Ltda.</em> Se le ha encargado la tarea de completar los requerimientos funcionales del aplicativo de gestión de automóviles al que la empresa da soporte. El aplicativo presentaba una serie de defectos técnicos y carencias funcionales que impedían su correcto funcionamiento. A continuación se describen los problemas identificados con sus respectivas restricciones y limitaciones.
+</p>
+
+<h2>1.2 Problemas Encontrados</h2>
+
+<h3>Problema 1 — Repository con pérdida de estado entre requests (Bug crítico)</h3>
+<p>
+<strong>Descripción técnica:</strong> <code>MyVehiclesRepository</code> era registrado en el contenedor de inyección de dependencias con tiempo de vida <code>Transient</code>, lo que significa que ASP.NET Core creaba una nueva instancia del repositorio por cada petición HTTP. Cada instancia inicializaba su propia colección <code>List&lt;Vehicle&gt;</code> vacía en el constructor, por lo que los vehículos agregados en una petición no estaban disponibles en la siguiente.
+</p>
+<pre>// Código original — problema de estado efímero
+public class MyVehiclesRepository : IVehicleRepository
+{
+    private readonly ICollection&lt;Vehicle&gt; _memoryCollection;
+
+    public MyVehiclesRepository()
+    {
+        _memoryCollection = new List&lt;Vehicle&gt;(); // nueva lista vacía en cada request
+    }
+}</pre>
+<p>
+<strong>Restricción:</strong> El equipo de base de datos no tenía lista la migración de esquema, por lo que no era posible persistir en BD. Se requería una solución temporal en memoria que sobreviviera múltiples requests sin cambiar el contrato de <code>IVehicleRepository</code>.
+</p>
+
+<h3>Problema 2 — Parámetros invertidos en <code>CarBuilder.Build()</code></h3>
+<p>
+<strong>Descripción técnica:</strong> El constructor de <code>Car</code> declara los parámetros en el orden <code>(color, brand, model)</code>, pero el método <code>Build()</code> del <code>CarBuilder</code> los pasaba invertidos <code>(color, model, brand)</code>, causando que todos los vehículos creados vía el builder tuvieran la marca y el modelo intercambiados.
+</p>
+<pre>// Constructor de Car
+public Car(string color, string brand, string model) : base(color, brand, model) { }
+
+// Bug en CarBuilder — brand y model están invertidos
+public Vehicle Build()
+{
+    return new Car(color, model, brand); // ← INCORRECTO
+}</pre>
+
+<h3>Problema 3 — HomeController acoplado a constructores concretos</h3>
+<p>
+<strong>Descripción técnica:</strong> El controlador instanciaba directamente la clase <code>Car</code> con <code>new Car(...)</code>. Esto viola el principio <strong>Open/Closed</strong> (SOLID): cada vez que se requería agregar un nuevo modelo, era necesario modificar el <code>HomeController</code>, aumentando el riesgo de regresiones y acoplando el controlador a los detalles de construcción de vehículos.
+</p>
+<pre>// Código original — HomeController conoce los detalles de construcción
+public IActionResult AddMustang()
+{
+    _vehicleRepository.AddVehicle(new Car("red", "Ford", "Mustang"));
+    return Redirect("/");
+}</pre>
+
+<h3>Problema 4 — Ausencia de propiedad <code>Year</code> y valores por defecto</h3>
+<p>
+<strong>Descripción técnica:</strong> El modelo <code>Vehicle</code> no tenía propiedad <code>Year</code>. El equipo de negocio requería que el año actual fuera asignado automáticamente, junto con 20 propiedades adicionales que se definirían en el siguiente sprint. Agregar cada propiedad directamente al constructor de <code>Car</code> haría crecer exponencialmente la firma del mismo, haciéndolo frágil e ilegible.
+</p>
+
+<h3>Problema 5 — Ausencia de Factory Method para nuevos modelos</h3>
+<p>
+<strong>Descripción técnica:</strong> El Arquitecto de Software anticipó la incorporación de nuevos modelos de vehículos (Ford Escape, Bronco, Ranger, etc.). Sin un patrón de creación centralizado, cada nuevo modelo requería modificar el <code>HomeController</code> y duplicar la lógica de inicialización, violando el principio de <strong>Single Responsibility</strong> y dificultando el mantenimiento.
+</p>
+
+<!-- ═══════════════════ SECCIÓN 2: PATRONES DE DISEÑO ═══════════════════ -->
+<h1>2. Selección de Metodologías y Patrones de Diseño</h1>
+
+<h2>2.1 Patrón Singleton — <code>MemoryCollection</code></h2>
+<p><strong>Problema que resuelve:</strong> Pérdida de estado entre requests HTTP (Problema 1).</p>
+<p>
+<strong>Justificación técnica:</strong> El patrón Singleton garantiza que exista una única instancia de <code>MemoryCollection</code> durante todo el ciclo de vida de la aplicación. Al hacer que <code>MyVehiclesRepository</code> acceda siempre a <code>MemoryCollection.Instance</code>, todos los repositorios (sin importar cuántas instancias Transient cree el contenedor DI) comparten la misma colección de vehículos en memoria. Este patrón permite simular una capa de persistencia mientras el equipo de base de datos finaliza el esquema.
+</p>
+<p><strong>Implementación:</strong></p>
+<pre>// Patrón Singleton — garantiza instancia única durante el ciclo de vida de la aplicación
+public class MemoryCollection
+{
+    public ICollection&lt;Vehicle&gt; Vehicles { get; set; } = new List&lt;Vehicle&gt;();
+
+    private static MemoryCollection _instance;
+
+    private MemoryCollection() { } // constructor privado previene instanciación externa
+
+    public static MemoryCollection Instance
+    {
+        get
+        {
+            if (_instance == null)
+                _instance = new MemoryCollection();
+            return _instance;
+        }
+    }
+}</pre>
+<div class="uml-placeholder">
+  📊 INSERTAR DIAGRAMA UML — Patrón Singleton (MemoryCollection)<br/>
+  <small>Renderizar diagrama mermaid desde DocumentoTecnico.md, sección 2.1, y pegarlo aquí como imagen.</small>
+</div>
+
+<h2>2.2 Patrón Repository — <code>IVehicleRepository</code></h2>
+<p><strong>Problema que resuelve:</strong> Desacoplamiento de la capa de datos y testabilidad sin base de datos (Problema 1, restricción de BD).</p>
+<p>
+<strong>Justificación técnica:</strong> El patrón Repository abstrae el origen de datos detrás de una interfaz (<code>IVehicleRepository</code>). Esto permite que el <code>HomeController</code> opere sobre la abstracción sin conocer si los datos vienen de memoria, de una base de datos relacional, o de cualquier otro origen. Cuando el equipo de base de datos tenga listo el esquema, bastará con registrar <code>DBVehicleRepository</code> en el contenedor DI, sin ningún cambio en el controlador ni en los casos de uso, cumpliendo así el principio Open/Closed.
+</p>
+<pre>// Interfaz que define el contrato del repositorio (independiente de la implementación)
+public interface IVehicleRepository
+{
+    ICollection&lt;Vehicle&gt; GetVehicles();
+    void AddVehicle(Vehicle vehicle);
+    Vehicle Find(string id);
+}
+
+// Repositorio en memoria — implementación actual mientras BD no está lista
+public class MyVehiclesRepository : IVehicleRepository
+{
+    private readonly MemoryCollection _memoryCollection = MemoryCollection.Instance;
+
+    public void AddVehicle(Vehicle vehicle) =&gt; _memoryCollection.Vehicles.Add(vehicle);
+    public Vehicle Find(string id) =&gt; _memoryCollection.Vehicles
+        .FirstOrDefault(v => v.ID.Equals(new Guid(id)));
+    public ICollection&lt;Vehicle&gt; GetVehicles() =&gt; _memoryCollection.Vehicles;
+}</pre>
+<div class="uml-placeholder">
+  📊 INSERTAR DIAGRAMA UML — Patrón Repository (IVehicleRepository)<br/>
+  <small>Renderizar diagrama mermaid desde DocumentoTecnico.md, sección 2.2, y pegarlo aquí como imagen.</small>
+</div>
+
+<h2>2.3 Patrón Builder — <code>CarBuilder</code></h2>
+<p><strong>Problema que resuelve:</strong> Propiedad <code>Year</code> por defecto, extensibilidad para sprint futuro, y bug de parámetros invertidos (Problemas 2 y 4).</p>
+<p>
+<strong>Justificación técnica:</strong> El patrón Builder permite construir objetos complejos paso a paso mediante una interfaz fluida. Al centralizar la construcción de <code>Car</code> en <code>CarBuilder</code>, se consiguen tres beneficios concretos:
+</p>
+<ol>
+  <li><strong>Valores por defecto declarativos:</strong> <code>year = DateTime.Now.Year</code> se asigna automáticamente sin tocar el controlador ni el modelo.</li>
+  <li><strong>Extensibilidad para el sprint futuro:</strong> agregar cualquiera de las 20 propiedades futuras solo requiere añadir un campo privado y un método <code>setX()</code> en <code>CarBuilder</code>, sin cambiar el constructor de <code>Car</code> ni el <code>HomeController</code>.</li>
+  <li><strong>Corrección del bug:</strong> el orden correcto de parámetros está encapsulado en un único lugar, eliminando la causa del error.</li>
+</ol>
+<pre>// Builder Pattern — construcción de Car con valores por defecto y API fluida
+public class CarBuilder
+{
+    private string color = "red";
+    private string brand = "Ford";
+    private string model = "Mustang";
+    // Año actual como propiedad por defecto (requerimiento del equipo de negocio)
+    private int year = DateTime.Now.Year;
+
+    public CarBuilder setColor(string color) { this.color = color; return this; }
+    public CarBuilder setBrand(string brand) { this.brand = brand; return this; }
+    public CarBuilder setModel(string model) { this.model = model; return this; }
+    public CarBuilder setYear(int year)      { this.year = year;  return this; }
+
+    public Vehicle Build()
+    {
+        // Corrección: el constructor de Car es (color, brand, model) — orden correcto
+        var car = new Car(color, brand, model);
+        car.Year = year;
+        return car;
+    }
+}
+
+// Uso con interfaz fluida
+Vehicle mustang = new CarBuilder()
+    .setColor("red")
+    .setBrand("Ford")
+    .setModel("Mustang")
+    .Build(); // Year = 2026 asignado automáticamente</pre>
+<div class="uml-placeholder">
+  📊 INSERTAR DIAGRAMA UML — Patrón Builder (CarBuilder)<br/>
+  <small>Renderizar diagrama mermaid desde DocumentoTecnico.md, sección 2.3, y pegarlo aquí como imagen.</small>
+</div>
+
+<h2>2.4 Patrón Factory Method — <code>IVehicleFactory</code></h2>
+<p><strong>Problema que resuelve:</strong> Acoplamiento del controlador a constructores concretos y necesidad de introducir nuevos modelos sin modificar código existente (Problemas 3 y 5).</p>
+<p>
+<strong>Justificación técnica:</strong> El patrón Factory Method define una interfaz para crear objetos, pero deja que las clases concretas decidan qué clase instanciar. Esto permite:
+</p>
+<ul>
+  <li><strong>Open/Closed Principle:</strong> agregar el Ford Escape solo requirió crear <code>EscapeFactory</code>. No se modificó ningún código existente de Mustang ni Explorer.</li>
+  <li><strong>Single Responsibility:</strong> cada factory es responsable únicamente de construir un tipo de vehículo.</li>
+  <li><strong>Escalabilidad:</strong> el Arquitecto puede añadir futuros modelos (Bronco, Ranger) creando una nueva clase factory sin riesgo de regresar defectos en los modelos existentes.</li>
+</ul>
+<pre>// Interfaz Factory Method — define el contrato de creación
+public interface IVehicleFactory
+{
+    Vehicle CreateVehicle();
+}
+
+// Factory concreto — Ford Mustang
+public class MustangFactory : IVehicleFactory
+{
+    public Vehicle CreateVehicle() =&gt; new CarBuilder()
+        .setColor("red").setBrand("Ford").setModel("Mustang").Build();
+}
+
+// Factory concreto — Ford Escape (nuevo modelo, sin modificar lógica existente)
+public class EscapeFactory : IVehicleFactory
+{
+    public Vehicle CreateVehicle() =&gt; new CarBuilder()
+        .setColor("red").setBrand("Ford").setModel("Escape").Build();
+}
+
+// HomeController — usa la abstracción, desacoplado de las clases concretas
+public IActionResult AddEscape()
+{
+    IVehicleFactory factory = new EscapeFactory();
+    _vehicleRepository.AddVehicle(factory.CreateVehicle());
+    return Redirect("/");
+}</pre>
+<div class="uml-placeholder">
+  📊 INSERTAR DIAGRAMA UML — Patrón Factory Method (IVehicleFactory)<br/>
+  <small>Renderizar diagrama mermaid desde DocumentoTecnico.md, sección 2.4, y pegarlo aquí como imagen.</small>
+</div>
+
+<!-- ═══════════════════ SECCIÓN 3: PROPUESTA TÉCNICA ═══════════════════ -->
+<h1>3. Propuesta Técnica — Arquitectura Final</h1>
+
+<h2>3.1 Estructura del Proyecto</h2>
+<pre>DesignPatterns/
+├── Controllers/
+│   └── HomeController.cs          ← usa IVehicleFactory, IVehicleRepository
+├── Factories/
+│   ├── IVehicleFactory.cs         ← Factory Method (interfaz)
+│   ├── MustangFactory.cs          ← Factory concreto
+│   ├── ExplorerFactory.cs         ← Factory concreto
+│   └── EscapeFactory.cs           ← Factory concreto (nuevo modelo)
+├── ModelBuilders/
+│   └── CarBuilder.cs              ← Builder Pattern (con Year por defecto)
+├── Models/
+│   ├── Vehicle.cs                 ← agrega propiedad Year
+│   ├── Car.cs
+│   └── ...
+├── Repositories/
+│   ├── IVehicleRepository.cs      ← Repository Pattern (interfaz)
+│   ├── MyVehiclesRepository.cs    ← implementación en memoria (corregida)
+│   └── DBVehicleRepository.cs     ← stub para implementación futura de BD
+└── Infraestructure/
+    └── Singleton/
+        └── MemoryCollection.cs    ← Singleton Pattern</pre>
+
+<h2>3.2 Diagrama de Arquitectura General</h2>
+<div class="uml-placeholder">
+  📊 INSERTAR DIAGRAMA UML — Arquitectura General (diagrama completo)<br/>
+  <small>Renderizar diagrama mermaid desde DocumentoTecnico.md, sección 3.2, y pegarlo aquí como imagen.</small>
+</div>
+
+<h2>3.3 Principios SOLID Aplicados</h2>
+<table class="data-table">
+  <tr>
+    <th>Principio</th>
+    <th>Aplicación en el Proyecto</th>
+  </tr>
+  <tr>
+    <td><strong>S — Single Responsibility</strong></td>
+    <td>Cada factory crea únicamente un tipo de vehículo. <code>CarBuilder</code> solo construye objetos <code>Car</code>. <code>MyVehiclesRepository</code> solo gestiona el acceso a la colección en memoria.</td>
+  </tr>
+  <tr>
+    <td><strong>O — Open/Closed</strong></td>
+    <td>Agregar un nuevo modelo de vehículo = crear una nueva clase factory. No se modifica ningún código existente (<code>HomeController</code>, factories previas, ni el builder).</td>
+  </tr>
+  <tr>
+    <td><strong>L — Liskov Substitution</strong></td>
+    <td><code>MyVehiclesRepository</code> y el futuro <code>DBVehicleRepository</code> son intercambiables via <code>IVehicleRepository</code> sin que el <code>HomeController</code> lo note.</td>
+  </tr>
+  <tr>
+    <td><strong>I — Interface Segregation</strong></td>
+    <td><code>IVehicleFactory</code> e <code>IVehicleRepository</code> tienen contratos mínimos y específicos. Los clientes no se ven obligados a depender de métodos que no usan.</td>
+  </tr>
+  <tr>
+    <td><strong>D — Dependency Inversion</strong></td>
+    <td><code>HomeController</code> depende únicamente de las abstracciones <code>IVehicleRepository</code> e <code>IVehicleFactory</code>, nunca de implementaciones concretas.</td>
+  </tr>
+</table>
+
+<!-- ═══════════════════ SECCIÓN 4: CÓDIGO EN GITHUB ═══════════════════ -->
+<h1>4. Código Fuente en GitHub</h1>
+<p>
+El código fuente con la implementación completa de los patrones de diseño está disponible en:
+</p>
+<p>
+<strong>Repositorio:</strong> <span class="placeholder">[URL DE TU REPOSITORIO EN GITHUB — ej: https://github.com/JohannCalva/Udla-Workshop-Design-Patterns]</span>
+</p>
+<p><strong>Rama:</strong> <code>master</code></p>
+<p><strong>Archivos clave:</strong></p>
+<ul>
+  <li><code>DesignPatterns/Factories/</code> — Factory Method Pattern</li>
+  <li><code>DesignPatterns/ModelBuilders/CarBuilder.cs</code> — Builder Pattern</li>
+  <li><code>DesignPatterns/Infraestructure/Singleton/MemoryCollection.cs</code> — Singleton Pattern</li>
+  <li><code>DesignPatterns/Repositories/</code> — Repository Pattern</li>
+</ul>
+<div class="note">
+  <strong>Nota:</strong> El código contiene comentarios XML en cada clase y método describiendo el patrón implementado y el motivo de la decisión de diseño, cumpliendo con el requisito de documentación in-code del taller.
+</div>
+
+</body>
+</html>

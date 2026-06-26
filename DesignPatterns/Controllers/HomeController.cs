@@ -1,4 +1,5 @@
-﻿using DesignPatterns.Models;
+﻿using DesignPatterns.Factories;
+using DesignPatterns.Models;
 using DesignPatterns.Repositories;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
@@ -35,14 +36,26 @@ namespace DesignPatterns.Controllers
         [HttpGet]
         public IActionResult AddMustang()
         {
-            _vehicleRepository.AddVehicle(new Car("red","Ford","Mustang"));
+            // Factory Method: delega la creación del vehículo a la fábrica concreta
+            IVehicleFactory factory = new MustangFactory();
+            _vehicleRepository.AddVehicle(factory.CreateVehicle());
             return Redirect("/");
         }
 
         [HttpGet]
         public IActionResult AddExplorer()
         {
-            _vehicleRepository.AddVehicle(new Car("red", "Ford", "Explorer"));
+            IVehicleFactory factory = new ExplorerFactory();
+            _vehicleRepository.AddVehicle(factory.CreateVehicle());
+            return Redirect("/");
+        }
+
+        [HttpGet]
+        public IActionResult AddEscape()
+        {
+            // Nuevo modelo Ford Escape - solo se agrega una nueva factory, sin cambiar lógica existente
+            IVehicleFactory factory = new EscapeFactory();
+            _vehicleRepository.AddVehicle(factory.CreateVehicle());
             return Redirect("/");
         }
 
